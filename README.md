@@ -21,6 +21,13 @@ Repository secrets:
 | `PRIVATE_REPO` | `owner/name` of the private project |
 | `PRIVATE_REPO_SSH_KEY` | private half of a deploy key with write access to it |
 | `NOTIFY_WEBHOOK_URL` | optional, receives a JSON `{"text": "..."}` summary |
+| `NOTIFY_EMAIL_TO` | optional, email recipient |
+| `SMTP_HOST` | optional, SMTP server |
+| `SMTP_PORT` | optional, default 587 |
+| `SMTP_USER` | optional, SMTP login |
+| `SMTP_PASSWORD` | optional, SMTP password |
+| `SMTP_FROM` | optional, From address |
+| `SMTP_SSL` | optional, `1` for SMTPS |
 
 The private project must provide `requirements.txt` and a
 `competitor_monitor` Python module with a `crawl` command.
