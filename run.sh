@@ -52,19 +52,22 @@ grep -E '^(competitors=[0-9]+ pages=[0-9]+ changes=[0-9]+ errors=[0-9]+|incomple
 cat "$work/crawl.log" >>"$log"
 cp "$log" "$state/logs/last-run.log"
 
-# Keep snapshots from complete and incomplete runs. An incomplete run resumes
-# later, and Discord is notified only after the whole day is finished.
+# Files are replaced atomically, so whatever a failed run managed to store is
+# worth keeping. Only a run that never started (2, 3) has nothing to save.
 paths=(logs)
-if [ "$status" -eq 0 ] || [ "$status" -eq 75 ] || [ "$status" -eq 124 ]; then
+if [ "$status" -ne 2 ] && [ "$status" -ne 3 ]; then
   paths+=(data)
 fi
 
+# The state branch holds one commit with the current state. Daily commits of the
+# whole archive would grow the private repository by hundreds of MB a day.
 {
   git -C "$state" add -- "${paths[@]}" &&
   if ! git -C "$state" diff --cached --quiet; then
-    git -C "$state" -c user.name=site-watch -c user.email=site-watch@users.noreply.github.com \
-      commit --quiet -m "state $(date -u +%F)" &&
-    git -C "$state" push --quiet origin "HEAD:$branch"
+    tree=$(git -C "$state" write-tree) &&
+    commit=$(git -C "$state" -c user.name=site-watch -c user.email=site-watch@users.noreply.github.com \
+      commit-tree "$tree" -m "state $(date -u +%F)") &&
+    git -C "$state" push --quiet --force origin "${commit}:refs/heads/${branch}"
   fi
 } >>"$log" 2>&1 || die "save state"
 

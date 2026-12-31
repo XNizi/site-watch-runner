@@ -32,6 +32,7 @@ jobs:
           PRIVATE_REPO: ${{ secrets.PRIVATE_REPO }}
           PRIVATE_REPO_SSH_KEY: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          NOTIFY_DAILY_WEBHOOK_URL: ${{ secrets.NOTIFY_DAILY_WEBHOOK_URL }}
           NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
