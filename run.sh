@@ -41,6 +41,7 @@ rm -rf "$app/data"
 ln -s "$state/data" "$app/data"
 
 python -m pip install --quiet -r "$app/requirements.txt" >>"$log" 2>&1 || die "install"
+python -m playwright install --with-deps chromium >>"$log" 2>&1 || die "install browser"
 
 status=0
 # Stop a bit before the job limit so the crawl can checkpoint and resume.
