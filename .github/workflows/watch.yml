@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 350
     permissions:
       contents: read
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +28,7 @@ jobs:
       - name: Run
         run: bash run.sh
         env:
+          GH_TOKEN: ${{ github.token }}
           PRIVATE_REPO: ${{ secrets.PRIVATE_REPO }}
           PRIVATE_REPO_SSH_KEY: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}

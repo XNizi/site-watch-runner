@@ -43,17 +43,20 @@ ln -s "$state/data" "$app/data"
 python -m pip install --quiet -r "$app/requirements.txt" >>"$log" 2>&1 || die "install"
 
 status=0
-(cd "$app" && timeout 320m python -m competitor_monitor crawl) >"$work/crawl.log" 2>&1 || status=$?
+# Stop a bit before the job limit so the crawl can checkpoint and resume.
+(cd "$app" && CRAWL_BUDGET_SECONDS=18000 timeout 320m python -m competitor_monitor crawl) >"$work/crawl.log" 2>&1 || status=$?
 
-grep -E '^competitors=[0-9]+ pages=[0-9]+ changes=[0-9]+ errors=[0-9]+$' "$work/crawl.log" | tail -n 1 ||
+grep -E '^(competitors=[0-9]+ pages=[0-9]+ changes=[0-9]+ errors=[0-9]+|incomplete competitors=[0-9]+ done=[0-9]+)$' "$work/crawl.log" | tail -n 1 ||
   echo "no totals reported"
 cat "$work/crawl.log" >>"$log"
 cp "$log" "$state/logs/last-run.log"
 
-# Keep snapshots only from a complete run; otherwise changes could be recorded
-# as seen without ever being reported. The log is always kept.
+# Keep snapshots from complete and incomplete runs. An incomplete run resumes
+# later, and Discord is notified only after the whole day is finished.
 paths=(logs)
-if [ "$status" -eq 0 ]; then paths+=(data); fi
+if [ "$status" -eq 0 ] || [ "$status" -eq 75 ] || [ "$status" -eq 124 ]; then
+  paths+=(data)
+fi
 
 {
   git -C "$state" add -- "${paths[@]}" &&
@@ -63,6 +66,13 @@ if [ "$status" -eq 0 ]; then paths+=(data); fi
     git -C "$state" push --quiet origin "HEAD:$branch"
   fi
 } >>"$log" 2>&1 || die "save state"
+
+if [ "$status" -eq 75 ] || [ "$status" -eq 124 ]; then
+  : "${GH_TOKEN:?GH_TOKEN is not set}"
+  gh workflow run watch.yml -R "${GITHUB_REPOSITORY}" >>"$log" 2>&1 || die "continue run"
+  echo "continued"
+  exit 0
+fi
 
 if [ "$status" -ne 0 ]; then die "run (exit $status; details are in the private log)"; fi
 echo "done"
